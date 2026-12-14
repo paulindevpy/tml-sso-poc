@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>PoC v5 - SDK oficial</title>
+<style>body{font-family:monospace;background:#111;color:#0f0;padding:16px}
+button{padding:10px;margin:4px}pre{white-space:pre-wrap;word-break:break-all;
+background:#000;border:1px solid #0f0;padding:8px;max-height:50vh;overflow:auto}</style></head>
+<body>
+<h2>PoC v5 — SDK oficial, assinatura correta</h2>
+<button onclick="openLogin()">openLoginModal (correto)</button>
+<button onclick="dump()">dump assinaturas</button>
+<pre id="out">aguardando...</pre>
+<script src="https://login.tomorrowland.com/lib/tml-sso.iife.js"></script>
+<script>
+const out=document.getElementById("out"), L=[];
+const log=s=>{L.unshift(new Date().toISOString()+" "+s);out.textContent=L.join("\n");};
+log("host="+location.origin);
+window.addEventListener("message",e=>{
+  log("[recv] origin="+e.origin+" "+JSON.stringify(e.data).slice(0,800));
+  if(/accessToken|idToken|refreshToken|cognitoId|email/i.test(JSON.stringify(e.data||"")))
+    log("*** DADOS DE SESSAO/PII RECEBIDOS EM ORIGEM NAO-CONFIABEL ***");
+});
+function dump(){
+  for(const k of Object.keys(TmlSso)){
+    if(typeof TmlSso[k]==="function") log(k+": "+TmlSso[k].toString().slice(0,350));
+  }
+}
+async function openLogin(){
+  try{
+    // assinatura vista no toString: ({handlers, settings, options, allowClose}, n)
+    const r=await TmlSso.openLoginModal({
+      handlers:{
+        onLoginSuccess:e=>log("*** onLoginSuccess => "+JSON.stringify(e).slice(0,1500)),
+        onLoginAbort:()=>log("onLoginAbort"),
+        onRegisterSuccess:e=>log("*** onRegisterSuccess => "+JSON.stringify(e).slice(0,1500)),
+        onError:e=>log("onError => "+JSON.stringify(e).slice(0,500))
+      },
+      settings:{allowClose:true},
+      options:{},
+      allowClose:true
+    });
+    log("openLoginModal retornou: "+JSON.stringify(r)?.slice(0,500));
+  }catch(e){log("err openLoginModal: "+e.message+"\n"+(e.stack||"").slice(0,400))}
+}
+</script></body></html>
